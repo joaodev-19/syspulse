@@ -61,6 +61,20 @@ The project is designed around three independent components:
 - Linux
 - GCC or another compatible C compiler
 
+## Build and run
+
+From the project root:
+
+```sh
+mkdir -p build
+cc -std=c11 -Wall -Wextra -Wpedantic -Wconversion -Iinclude src/main.c src/monitor.c src/terminal.c -o build/syspulse
+./build/syspulse
+```
+
+The program prints one snapshot of system, runtime, memory, disk, and IPv4
+network information, then exits. Unavailable measurements appear as `N/A`.
+Disk information refers to the filesystem containing the executable.
+
 ## Project Status
 
 Currently under active development.

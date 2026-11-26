@@ -48,6 +48,7 @@ typedef struct {
 typedef struct {
     uint64_t total_disk_bytes;
     uint64_t free_disk_bytes;
+    uint64_t available_disk_bytes;
     double disk_usage_percent;
 } DiskInfo;
 

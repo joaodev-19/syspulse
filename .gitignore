@@ -1,0 +1,41 @@
+# Compiled object files
+*.o
+*.obj
+
+# Executables
+*.out
+*.exe
+/syspulse
+/monitor
+/main
+
+# Static and shared libraries
+*.a
+*.so
+*.so.*
+
+# Build directories
+build/
+bin/
+obj/
+
+# Debug and profiling files
+*.d
+*.gch
+*.gcno
+*.gcda
+*.gcov
+*.core
+vgcore.*
+
+# Editor settings
+.vscode/
+.idea/
+
+# Temporary files
+*.swp
+*.tmp
+*~
+
+# Environment files
+.env

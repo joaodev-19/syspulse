@@ -1,36 +1,111 @@
-#include <unistd.h>
-#include "monitor.h"
-
 #include "terminal.h"
 #include <stdio.h>
 
-
-struct sysinfo info;
-
-void show_system_info(const SystemInfo *info) {
-    printf("Sistema: %s\n", info->os);
-    printf("Distribuição: %s\n", info->distro);
-    printf("Hostname: %s\n", info->hostname);
-}
-
-void show_memory_info() {
-    if (sysinfo(&info) != 0) {
-        perror("Erro ao chamar sysinfo");
+static void show_bytes(const char *label, uint64_t bytes)
+{
+    if (bytes == UINT64_MAX) {
+        printf("  %-24s N/A\n", label);
         return;
     }
-    
-    const double GB = 1024.0 * 1024.0 * 1024.0;
-    
-    printf("=== Estatisticas do sistema ===\n");
-    printf("Tempo ligado (Uptime): %ld segundos (%.2fhoras)\n", info.uptime, info.uptime / 3600.0);
-    printf("Processos ativos:      %d\n", info.procs);
-        
-    // Nota: Os valores de memoria devem ser multiplicados por info.mem_unit
-    printf("RAM Total:             %.2f GB\n", (info.totalram * info.mem_unit) / GB);
-    printf("RAM Livre:             %.2f GB\n", (info.freeram * info.mem_unit) / GB);
-    printf("Swap Total:            %.2f GB\n", (info.totalswap * info.mem_unit) / GB);
-    printf("Swap Livre:            %.2f GB\n", (info.freeswap * info.mem_unit) / GB);
 
-    sleep(3);
+    const double GIB = 1024.0 * 1024.0 * 1024.0;
+    printf("  %-24s %.2f GiB\n", label, (double)bytes / GIB);
 }
 
+static void show_percent(const char *label, double percent)
+{
+    if (percent < 0.0) {
+        printf("  %-24s N/A\n", label);
+        return;
+    }
+
+    printf("  %-24s %.1f%%\n", label, percent);
+}
+
+static void show_text(const char *label, const char *value)
+{
+    printf("  %-24s %s\n", label, value[0] ? value : "N/A");
+}
+
+void show_memory_info(const MemoryInfo *memory)
+{
+    puts("\nMemória");
+    show_bytes("RAM total:", memory->total_ram);
+    show_bytes("RAM livre:", memory->free_ram);
+    show_bytes("RAM disponível:", memory->available_ram);
+    show_percent("Uso de RAM:", memory->ram_usage_percent);
+    show_bytes("Swap total:", memory->total_swap);
+    show_bytes("Swap livre:", memory->free_swap);
+    show_percent("Uso de swap:", memory->swap_usage_percent);
+}
+
+void show_runtime_info(const RuntimeInfo *runtime)
+{
+    puts("\nExecução");
+    if (runtime->uptime_seconds < 0) {
+        puts("  Tempo ligado:            N/A");
+    } else {
+        printf("  Tempo ligado:            %ld segundos (%.2f horas)\n",
+               runtime->uptime_seconds, (double)runtime->uptime_seconds / 3600.0);
+    }
+
+    if (runtime->process_count == UINT16_MAX) {
+        puts("  Contador de tarefas:     N/A");
+    } else {
+        printf("  Contador de tarefas:     %u\n", (unsigned)runtime->process_count);
+    }
+
+    if (runtime->cpu_cores_online <= 0) {
+        puts("  CPUs lógicas online:     N/A");
+    } else {
+        printf("  CPUs lógicas online:     %d\n", runtime->cpu_cores_online);
+    }
+
+    const int minutes[] = {1, 5, 15};
+    for (int i = 0; i < 3; i++) {
+        printf("  Carga média (%2d min):    ", minutes[i]);
+        if (runtime->load_avg[i] < 0.0) {
+            puts("N/A");
+        } else {
+            printf("%.2f\n", runtime->load_avg[i]);
+        }
+    }
+}
+
+void show_disk_info(const DiskInfo *disk)
+{
+    puts("\nDisco (sistema de arquivos do executável)");
+    show_bytes("Total:", disk->total_disk_bytes);
+    show_bytes("Livre:", disk->free_disk_bytes);
+    show_bytes("Disponível:", disk->available_disk_bytes);
+    show_percent("Ocupado + reservado:", disk->disk_usage_percent);
+}
+
+void show_network_info(const SystemInfo *info)
+{
+    puts("\nRede (IPv4, sem loopback)");
+    if (info->interface_count == 0) {
+        puts("  Nenhum endereço coletado.");
+        return;
+    }
+
+    for (int i = 0; i < info->interface_count; i++) {
+        printf("  %-24s %s\n", info->interfaces[i].name,
+               info->interfaces[i].ip[0] ? info->interfaces[i].ip : "N/A");
+    }
+}
+
+void show_system_info(const SystemInfo *info)
+{
+    puts("=== SysPulse ===\n\nSistema");
+    show_text("Sistema:", info->os_info.os);
+    show_text("Distribuição:", info->os_info.distro);
+    show_text("Hostname:", info->os_info.hostname);
+    show_text("Arquitetura:", info->os_info.architecture);
+    show_text("Kernel:", info->os_info.kernel);
+
+    show_runtime_info(&info->runtime_info);
+    show_memory_info(&info->memory_info);
+    show_disk_info(&info->disk_info);
+    show_network_info(info);
+}
