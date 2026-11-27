@@ -8,9 +8,14 @@
 #define MAX_INTERFACES 10
 #define MAX_IFACE_NAME 32
 
+typedef enum {
+    SWAP_UNAVAILABLE,
+    SWAP_DISABLED,
+    SWAP_ENABLED,
+} SwapStatus;
+
 // 1. Static data (collected once on the initialization)
 typedef struct {
-    int interface_count;
     char os[MAX_STR];
     char architecture[100];
     char kernel[100];
@@ -21,9 +26,9 @@ typedef struct {
 // 2. Dynamic data (updated in runtime)
 typedef struct {
     long uptime_seconds;
-    uint16_t process_count;
+    uint16_t task_count;
     double load_avg[3]; // 1, 5 and 15 min
-    int cpu_cores_online;
+    int logical_cpus_online;
 }   RuntimeInfo; 
 
 // 3. Network interface struct
@@ -42,6 +47,7 @@ typedef struct {
     uint64_t total_swap;
     uint64_t free_swap;
     double swap_usage_percent;
+    SwapStatus swap_status;
 } MemoryInfo;
 
 // 5. System disk
@@ -62,6 +68,7 @@ typedef struct {
     int interface_count;
 } SystemInfo;
 
-void get_all_system_info(SystemInfo *info);
+void get_static_system_info(SystemInfo *info);
+void get_dynamic_system_info(SystemInfo *info);
 
 #endif

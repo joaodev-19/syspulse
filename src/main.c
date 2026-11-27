@@ -4,7 +4,8 @@
 int main(void) {
     SystemInfo info = {0};
 
-    get_all_system_info(&info);
+    get_static_system_info(&info);
+    get_dynamic_system_info(&info);
     show_system_info(&info);
 
     return 0;

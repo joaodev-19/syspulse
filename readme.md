@@ -60,16 +60,19 @@ The project is designed around three independent components:
 
 - Linux
 - GCC or another compatible C compiler
+- GNU Make
 
 ## Build and run
 
 From the project root:
 
 ```sh
-mkdir -p build
-cc -std=c11 -Wall -Wextra -Wpedantic -Wconversion -Iinclude src/main.c src/monitor.c src/terminal.c -o build/syspulse
-./build/syspulse
+make
+make run
 ```
+
+Run `make` after changing source files or headers to rebuild what changed.
+Use `make clean` to remove the build directory.
 
 The program prints one snapshot of system, runtime, memory, disk, and IPv4
 network information, then exits. Unavailable measurements appear as `N/A`.

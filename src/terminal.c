@@ -49,16 +49,16 @@ void show_runtime_info(const RuntimeInfo *runtime)
                runtime->uptime_seconds, (double)runtime->uptime_seconds / 3600.0);
     }
 
-    if (runtime->process_count == UINT16_MAX) {
+    if (runtime->task_count == UINT16_MAX) {
         puts("  Contador de tarefas:     N/A");
     } else {
-        printf("  Contador de tarefas:     %u\n", (unsigned)runtime->process_count);
+        printf("  Contador de tarefas:     %u\n", (unsigned)runtime->task_count);
     }
 
-    if (runtime->cpu_cores_online <= 0) {
+    if (runtime->logical_cpus_online <= 0) {
         puts("  CPUs lógicas online:     N/A");
     } else {
-        printf("  CPUs lógicas online:     %d\n", runtime->cpu_cores_online);
+        printf("  CPUs lógicas online:     %d\n", runtime->logical_cpus_online);
     }
 
     const int minutes[] = {1, 5, 15};
