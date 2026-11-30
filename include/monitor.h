@@ -58,12 +58,20 @@ typedef struct {
     double disk_usage_percent;
 } DiskInfo;
 
-// 6. System data wrapper
+// 6. CPU struct
+typedef struct {
+    long physical_cores;
+    char manufacturer[MAX_STR];
+    char model[MAX_STR];
+} CpuInfo;
+
+// 7. System data wrapper
 typedef struct {
     OsInfo os_info;
     RuntimeInfo runtime_info;
     MemoryInfo memory_info;
     DiskInfo disk_info;
+    CpuInfo cpu_info;
     NetworkInterface interfaces[MAX_INTERFACES];
     int interface_count;
 } SystemInfo;

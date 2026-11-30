@@ -27,6 +27,19 @@ static void show_text(const char *label, const char *value)
     printf("  %-24s %s\n", label, value[0] ? value : "N/A");
 }
 
+void show_cpu_info(const CpuInfo *cpu)
+{
+    puts("\nCPU");
+    show_text("Fabricante:", cpu->manufacturer);
+    show_text("Modelo:", cpu->model);
+
+    if (cpu->physical_cores <= 0) {
+        printf("  %-24s N/A\n", "Núcleos físicos:");
+    } else {
+        printf("  %-24s %ld\n", "Núcleos físicos:", cpu->physical_cores);
+    }
+}
+
 void show_memory_info(const MemoryInfo *memory)
 {
     puts("\nMemória");
@@ -104,6 +117,7 @@ void show_system_info(const SystemInfo *info)
     show_text("Arquitetura:", info->os_info.architecture);
     show_text("Kernel:", info->os_info.kernel);
 
+    show_cpu_info(&info->cpu_info);
     show_runtime_info(&info->runtime_info);
     show_memory_info(&info->memory_info);
     show_disk_info(&info->disk_info);

@@ -9,7 +9,8 @@ SOURCES = src/main.c src/terminal.c \
           src/monitor/memory.c \
           src/monitor/disk.c \
           src/monitor/network.c \
-          src/monitor/runtime.c
+          src/monitor/runtime.c \
+		  src/monitor/cpu.c
 OBJECTS = $(SOURCES:src/%.c=build/%.o)
 DEPS = $(OBJECTS:.o=.d)
 
