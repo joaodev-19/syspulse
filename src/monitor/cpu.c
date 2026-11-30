@@ -6,6 +6,9 @@
 #include <cpuid.h>
 #include <unistd.h>
 #include <stdbool.h>
+#include <ctype.h>
+#include <dirent.h>
+#include <errno.h>
 
 typedef struct {
     int package_id;
@@ -22,6 +25,24 @@ static bool core_exists(const CoreIdentifier *arr, size_t count, const CoreIdent
     return false;
 }
 
+static bool is_cpu_entry(const char *d_name) {
+    if (strncmp(d_name, "cpu", 3) != 0) {
+        return false;
+    }
+
+    if (d_name[3] == '\0') {
+        return false;
+    }
+
+    for (int i = 3; d_name[i] != '\0'; i++) {
+        if (!isdigit((unsigned char)d_name[i])) {
+            return false;
+        }
+    }
+
+    return true;
+}
+
 static int read_int_sysfs(const char *path, int *value) {
     FILE *fp = fopen(path, "r");
     if (!fp) return -1;
@@ -32,11 +53,26 @@ static int read_int_sysfs(const char *path, int *value) {
 }
 
 static void get_physical_cores(CpuInfo *cpu_info) {
+    const char path[] = "/sys/devices/system/cpu/";
+    DIR *dir = opendir(path);
+
+    if (dir == NULL) {
+        perror("opendir");
+        cpu_info->physical_cores = -1;
+        return;
+    }
+
+    char core_path[512];
+    char package_path[512];
+
+    struct dirent *entry;
+
     long num_cpus = sysconf(_SC_NPROCESSORS_CONF);
 
     if (num_cpus < 1) {
         perror("sysconf");
         cpu_info->physical_cores = -1;
+        closedir(dir);
         return;
     } 
 
@@ -44,35 +80,66 @@ static void get_physical_cores(CpuInfo *cpu_info) {
     if (cores == NULL) {
         perror("calloc");
         cpu_info->physical_cores = -1;
+        closedir(dir);
         return;
     }
 
-    char path[256];
     size_t count = 0;
+    bool valid = true;
 
-    for (long cpu = 0; cpu < num_cpus; cpu++) {
-
-        CoreIdentifier current_core = {
-            .core_id = -1,
-            .package_id = -1
-        };
-
-        snprintf(path, sizeof(path), "/sys/devices/system/cpu/cpu%ld/topology/core_id", cpu);
-
-        if (read_int_sysfs(path, &current_core.core_id) != 0) continue;
-
-        snprintf(path, sizeof(path), "/sys/devices/system/cpu/cpu%ld/topology/physical_package_id", cpu);
-
-        if (read_int_sysfs(path, &current_core.package_id) != 0) continue;
-
-        if (!core_exists(cores, count, &current_core)) {
-            cores[count] = current_core;
-            count++;
+    while (true) {
+        errno = 0;
+        entry = readdir(dir);
+        
+        if (entry == NULL) {
+            if (errno != 0){
+                perror("readdir");
+                valid = false;
+            }
+            break;
         }
+
+        if (is_cpu_entry(entry->d_name)) {
+            CoreIdentifier current_core = {
+                .core_id = -1,
+                .package_id = -1
+            };
+
+            snprintf(core_path, sizeof(core_path), "/sys/devices/system/cpu/%s/topology/core_id", entry->d_name);
+            if (read_int_sysfs(core_path, &current_core.core_id) != 0 ||
+                current_core.core_id < 0) {
+                valid = false;
+                break;
+            }
+
+            snprintf(package_path, sizeof(package_path), "/sys/devices/system/cpu/%s/topology/physical_package_id", entry->d_name);
+            if (read_int_sysfs(package_path, &current_core.package_id) != 0 ||
+                current_core.package_id < 0) {
+                valid = false;
+                break;
+            }
+
+            if (!core_exists(cores, count, &current_core)) {
+                if (count >= (size_t)num_cpus) {
+                    fprintf(stderr, "Capacidade do array de núcleos excedida.\n");
+                    valid = false;
+                    break;
+                }
+                cores[count] = current_core;
+                count++;
+            }
+        }    
     }
 
-    cpu_info->physical_cores = (long)count;
+        
     free(cores);
+    
+    if (closedir(dir) != 0) {
+        perror("closedir");
+        valid = false;
+    }
+        
+    cpu_info->physical_cores = (valid && count > 0) ? (long)count : -1;
 }
 
 void get_cpu_static_info(CpuInfo *cpu_info) {
